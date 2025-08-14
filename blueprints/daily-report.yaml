@@ -1,0 +1,67 @@
+version: "0.2"
+
+project:
+  name: "daily-report"
+  owners: ["jagadeesh.offcl2k@gmail.com"]
+  budget:
+    tokens: 100000
+    dollars: 2.00
+  policy:
+    require_human_approval: ["publish_report"]
+
+models:
+  default_model: "gpt-4o-mini"
+  model_overrides:
+    summarize: "gpt-4o-mini"
+    email_writer: "gpt-4o-mini"
+
+storage:
+  provider: "r2"
+  bucket: "wildflow-artifacts"
+  endpoint: "auto"
+  region: "auto"
+
+inputs:
+  - id: "sales_csv"
+    type: "http"
+    uri: "https://example.com/sales.csv"
+  - id: "notes"
+    type: "github_file"
+    repo: "org/repo"
+    path: "notes/today.md"
+
+steps:
+  - id: "parse_data"
+    uses: "python:parse_sales"
+    with:
+      source: "${inputs.sales_csv}"
+    invariants:
+      - "metrics.rows > 0"
+
+  - id: "summarize"
+    uses: "llm:summarize"
+    schema: "core.runtime.adapters.schemas.SummaryOut"
+    with:
+      text: "${steps.parse_data.output_toplines}"
+      style: "concise"
+
+  - id: "draft_email"
+    uses: "llm:email_writer"
+    schema: "core.runtime.adapters.schemas.EmailOut"
+    with:
+      summary: "${steps.summarize.text}"
+      notes: "${inputs.notes}"
+      audience: "team"
+
+  - id: "publish_report"
+    uses: "mcp:gmail.send"
+    with:
+      to: "team@example.com"
+      subject: "Daily sales"
+      body: "${steps.draft_email.body}"
+    approvals:
+      require: true
+
+artifacts:
+  - id: "report_md"
+    from: "${steps.summarize.markdown}"

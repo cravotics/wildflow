@@ -1,0 +1,22 @@
+# Temporal dynamic configuration for development
+system.forceSearchAttributesCacheRefreshOnRead:
+  - value: true
+    constraints: {}
+
+system.enableEagerWorkflowStart:
+  - value: true
+    constraints: {}
+
+# Enable metrics
+system.enableMetricsCapture:
+  - value: true
+    constraints: {}
+
+# Workflow execution settings
+limit.maxIDLength:
+  - value: 1000
+    constraints: {}
+
+limit.maxWorkflowTimeout:
+  - value: "8760h" # 1 year
+    constraints: {}
